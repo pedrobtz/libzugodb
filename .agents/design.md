@@ -1017,4 +1017,39 @@ minor version.
   database file's own format compresses nothing. The sizing and the cut
   are L28.
 
+## 10. Directions
+
+Proposed on 2026-11-29, after reading Rayforce
+([RFC 0082][rfc0082]: a columnar engine in C, with no SQL). None of these
+is decided. Each is an issue, and each becomes an L entry once the
+maintainer takes it up.
+
+- **One registry for functions and aggregates (#72).** Extend
+  `kScalarFunctions` (L26) to carry the return type and the
+  implementation, resolved once at bind time, and add a table for
+  aggregates. This is what zugodb §16 (D11) needs before a package can
+  register a function.
+- **The generic path as the oracle for the fast paths (#73).** A switch
+  that turns off the shape-specific fast paths in
+  `physical_planner.cpp`, and the conformance subset run in both modes,
+  which must agree. This puts the engine's promise to the test where it
+  is most likely to break.
+- **Fusions as optimiser passes (#74).** Move each fusion, when it is
+  next touched, from an operator inspecting its child into a pass that
+  rewrites the plan to a named node, which `EXPLAIN` then shows. This is
+  a direction, not a stage.
+- **Min/max per row group (#75).** Let a scan skip the row groups that a
+  pushed-down comparison excludes.
+- **Hygiene found by the same reading:** saving the database file
+  atomically, and reporting a failed save (#68); cancellation at chunk
+  boundaries, which reopens zugodb Q6 (#69); counting the engine's
+  memory (#70); a CI guard against fast-math flags (#71).
+
+Considered and set aside: Rayforce's morsel-driven thread pool, because
+the engine runs on the calling thread, which keeps #69 and R's interrupt
+checks simple; and its process-wide symbol table, because one R session
+may hold several databases. Low-cardinality strings belong in
+`dictionary_vector` instead.
+
+[rfc0082]: https://github.com/pedrobtz/packages/pull/244
 [zdesign]: https://github.com/pedrobtz/zugodb/blob/main/.agents/design.md
